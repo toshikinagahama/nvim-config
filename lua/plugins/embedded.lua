@@ -105,7 +105,12 @@ local function idf_env(ver)
   vim.notify(string.format("IdfEnv: ESP-IDF v%s (%s)", ver, vim.env.IDF_PATH))
 end
 
+-- a project can bring its own west (other SDK, board, runner): <project root>/west.sh
 local function west(args)
+  local _, root = detect()
+  if root and vim.fn.executable(root .. "/west.sh") == 1 then
+    return "./west.sh " .. args
+  end
   local bin = vim.fn.executable("west") == 1 and "west" or (ZEPHYR_WS .. "/.venv/bin/west")
   return bin .. " " .. args
 end
@@ -138,12 +143,12 @@ local cmds = {
   },
   zephyr = {
     build = function() return west("build" .. zboard()) end,
-    flash = west("flash"),
+    flash = function() return west("flash") end,
     monitor = vim.g.zephyr_monitor or (pio .. " device monitor"),
     flash_monitor = function() return west("flash") .. " && " .. (vim.g.zephyr_monitor or (pio .. " device monitor")) end,
     clean = function() return west("build -p always" .. zboard()) end,
     compiledb = function() return west("build -p always" .. zboard()) end,
-    menuconfig = west("build -t menuconfig"),
+    menuconfig = function() return west("build -t menuconfig") end,
   },
 }
 
